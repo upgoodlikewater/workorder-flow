@@ -1,0 +1,12 @@
+target/
+node_modules/
+dist/
+.idea/
+*.iml
+.vscode/
+logs/
+*.log
+src/main/resources/application-local.yml
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
