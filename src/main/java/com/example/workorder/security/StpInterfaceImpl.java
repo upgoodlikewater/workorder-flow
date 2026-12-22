@@ -12,7 +12,7 @@ import java.util.List;
 /**
  * Sa-Token 角色数据源：从 sys_user.role 读角色。
  *
- * <p>作品二只需要「简单角色校验」，没有像作品一那样拆出菜单/按钮权限表。</p>
+ * <p>本项目只需要简单角色校验，未拆分菜单/按钮权限表。</p>
  */
 @Component
 @RequiredArgsConstructor

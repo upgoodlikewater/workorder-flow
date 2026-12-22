@@ -8,15 +8,15 @@ import java.time.Duration;
 import java.util.Collections;
 
 /**
- * 一个最小够用的 Redis 分布式锁。
+ * Redis 分布式锁：SET NX PX 加锁，Lua 脚本比对 token 解锁。
  *
  * <ul>
  *     <li>加锁：SET key token NX PX ttl（原子）</li>
  *     <li>解锁：Lua 脚本先比对 token 再删 key，避免删掉别人的锁</li>
  * </ul>
  *
- * <p>注意：这是作品二用来说明「多实例下定时任务只让一个实例跑」的简化实现，
- * 没有做锁续期（watchdog）；扫描任务在 TTL 内一定能跑完，所以够用。</p>
+ * <p>用于保证多实例下定时任务只让一个实例执行；未实现锁续期（watchdog），
+ * 扫描任务在 30 秒 TTL 内完成。</p>
  */
 @Component
 public class RedisLock {

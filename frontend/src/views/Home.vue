@@ -3,7 +3,7 @@
     <el-card shadow="never">
       <h2 class="welcome">欢迎，{{ user?.nickname || user?.username }}</h2>
       <p class="desc">
-        作品二「workorder-flow」：工单流转系统，展示状态机、条件更新/乐观锁、创建幂等和超时自动关闭。
+        workorder-flow：工单流转系统 —— 状态机、条件更新/乐观锁、创建幂等和超时自动关闭。
         当前角色：<el-tag>{{ user?.role }}</el-tag>
       </p>
 

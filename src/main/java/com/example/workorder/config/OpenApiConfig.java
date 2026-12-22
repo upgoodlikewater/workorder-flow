@@ -20,7 +20,7 @@ public class OpenApiConfig {
         return new OpenAPI()
                 .info(new Info()
                         .title("workorder-flow 接口文档")
-                        .description("作品二：工单流转系统（状态机 + 条件更新/乐观锁 + 创建幂等 + 超时自动关闭）")
+                        .description("工单流转系统（状态机 + 条件更新/乐观锁 + 创建幂等 + 超时自动关闭）")
                         .version("1.0.0"))
                 .components(new Components().addSecuritySchemes("satoken",
                         new SecurityScheme()

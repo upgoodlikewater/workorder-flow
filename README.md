@@ -1,10 +1,10 @@
 # workorder-flow
 
-作品二：**工单流转系统** —— 状态机 + 条件更新/乐观锁 + 创建幂等 + 超时自动关闭。
+**工单流转系统** —— 状态机 + 条件更新/乐观锁 + 创建幂等 + 超时自动关闭。
 
-**状态：初版已完成（2026-12-19），本机可运行。**
+**状态：已完成，本机可运行。**
 
-## 做什么
+## 功能
 
 - 登录（BCrypt + Sa-Token token 存 Redis），角色只有三种：`ADMIN` / `AGENT` / `VIEWER`
 - 工单的增删改查 + 分页筛选（状态、优先级、关键字）
@@ -15,13 +15,23 @@
 - **超时自动关闭**：定时任务扫描 `PENDING` 且超过 `timeout_at` 的工单，用 Redis 锁保证多实例只有一个在扫，用条件更新保证只关一次
 - 独立前端：Vue 3 + Vite + Element Plus（登录、首页统计、工单列表/详情/操作）
 
+## 页面截图
+
+![工单列表](docs/screenshots/workorders.png)
+
+*工单列表：状态 / 优先级筛选与流转操作*
+
+![工单详情](docs/screenshots/workorder-detail.png)
+
+*工单详情：基础信息与流转记录*
+
 ## 技术栈
 
 Spring Boot 3.2.5（Java 17）、MyBatis-Plus 3.5.7、MySQL 8+、Redis、Sa-Token 1.38.0（只引 starter + redis-jackson，不做整套 RBAC）、Knife4j 4.5.0、Lombok、BCrypt（spring-security-crypto）。
 
 ## 快速开始
 
-1. **导入数据库**：在 Navicat 里执行 `sql/schema.sql`（建库 `workorder_flow`、3 张表、演示用户和 1 条演示工单）。
+1. **导入数据库**：在 MySQL 客户端执行 `sql/schema.sql`（建库 `workorder_flow`、3 张表、演示用户和 1 条演示工单）。
 2. **本机密码**：把 `src/main/resources/application-local.yml.example` 复制成 `application-local.yml`，填 MySQL 密码（Redis 默认 localhost:6379、db 1）。该文件不会提交。
 3. **启动后端**：IDEA 运行 `WorkorderApplication`，或 `mvn spring-boot:run`；端口 **8081**，文档 http://localhost:8081/doc.html 。
 4. **启动前端**：`cd frontend && npm install && npm run dev`，打开 http://localhost:5174 （Vite 把 `/auth`、`/workorders` 代理到 8081）。
@@ -58,23 +68,23 @@ Spring Boot 3.2.5（Java 17）、MyBatis-Plus 3.5.7、MySQL 8+、Redis、Sa-Toke
 - `work_order`：工单（order_no 唯一，status，version 乐观锁，timeout_at 超时时间，resolved_at/closed_at）
 - `work_order_log`：流转记录（order_id、action、from_status、to_status、remark、操作人、时间）
 
-## 几个能讲清的点
+## 关键设计
 
-1. **为什么要状态机**：状态转变有规则（待处理不能直接变成已解决），把合法性集中在 `OrderStatus.canTransitTo` 里，避免 if/else 满天飞。
-2. **为什么状态变更要用条件更新 + version**：先读后写会并发覆盖；`update ... where id=? and status=? and version=?` 数据库保证原子性，影响 0 行说明被别人改了（乐观锁冲突）。
-3. **创建幂等怎么做**：Redis `SETNX` 抢 `idem:...:<requestId>` → 抢到就创建并把工单 id 写回 → 重复请求读到 id 直接返回同一张；创建失败删 key 允许重试；数据库 `order_no` 唯一键兜底。
-4. **定时任务怎么避免重复执行**：Redis 锁（`SET NX PX` + Lua 脚本比对 token 后删除）保证同一时刻只有一个实例扫描；关闭动作再用 `where status='PENDING'` 条件更新保证只关一次。缺点是锁没有自动续期，扫描任务在 30 秒 TTL 内能跑完。
+1. **状态机**：状态流转规则集中在 `OrderStatus.canTransitTo`（例如待处理不能直接变成已解决），避免状态判断散落在各处。
+2. **并发控制**：状态变更使用条件更新（`update ... where id=? and status=? and version=?`），影响 0 行说明已被其他人修改，返回 409（乐观锁冲突）。
+3. **创建幂等**：Redis `SETNX` 占位 `idem:...:<requestId>`；抢到后创建并写回工单 id，重复请求直接返回同一张工单；创建失败删 key 允许重试；数据库 `order_no` 唯一键兜底。
+4. **定时任务与分布式锁**：Redis 锁（`SET NX PX` + Lua 脚本比对 token 后删除）保证同一时刻只有一个实例扫描；关闭动作再用 `where status='PENDING'` 条件更新保证只关一次。锁未实现自动续期，扫描任务在 30 秒 TTL 内完成。
 5. **事务边界**：状态更新和流转记录插入在同一个 `@Transactional` 方法里，要么都成功要么都回滚。
-6. **权限只有简单角色**：没有作品一那套菜单/按钮表，用 `@SaCheckRole` 校验，前端按角色隐藏按钮。
+6. **权限只有简单角色**：没有菜单/按钮级别的细粒度权限表，仅使用简单角色字段（ADMIN/AGENT/VIEWER），用 `@SaCheckRole` 校验，前端按角色隐藏按钮。
 
 ## 明确不做什么
 
 - 不做评论/附件/标签
 - 不做多级审批流、不接工作流引擎
-- 不做完整的 RBAC（那是作品一）
-- 不做接口对接 / Excel 导入（那是作品三）
+- 不做完整的 RBAC
+- 不做接口对接 / Excel 导入
 
-## 建议走读顺序
+## 核心代码入口
 
 1. `sql/schema.sql`：三张表 + 演示数据
 2. `workorder/common/OrderStatus.java`：状态枚举和合法流转

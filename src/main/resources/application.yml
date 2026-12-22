@@ -55,7 +55,7 @@ logging:
   level:
     root: info
 
-# 超时工单扫描任务：演示默认 10 秒扫一次；测试时可临时改成 2000
+# 超时工单扫描任务：默认 10 秒扫一次（测试时可调整）
 workorder:
   timeout:
     scan-interval-ms: 10000

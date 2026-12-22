@@ -8,7 +8,7 @@ import org.springframework.scheduling.annotation.EnableScheduling;
 /**
  * workorder-flow 启动类。
  *
- * <p>作品二：工单流转系统（状态机 + 条件更新/乐观锁 + 创建幂等 + 超时自动关闭）。</p>
+ * <p>工单流转系统（状态机 + 条件更新/乐观锁 + 创建幂等 + 超时自动关闭）。</p>
  */
 @SpringBootApplication
 @MapperScan("com.example.workorder.mapper")
